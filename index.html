@@ -28,12 +28,13 @@ th,td{border:1px solid var(--line);padding:5px 8px;text-align:right}th{backgroun
 .print{display:none}
 @media print{:root,:root[data-theme=dark]{--bg:#fff;--paper:#fff;--ink:#000;--line:#777;--soft:#eee;--red:#900}nav,.np,header{display:none!important}.print{display:block}.box{border:0;padding:0}main{max-width:none}}
 .login{max-width:360px;margin:30px auto;display:grid;gap:12px}.void td{text-decoration:line-through;opacity:.55}.bar{height:6px;background:var(--pen)}header{display:flex;gap:8px;align-items:center;flex-wrap:wrap}header h1{flex:1}
+header{border-bottom:4px solid #f58a1f}header img{height:56px;border-radius:4px}.hero{display:block;width:100%;max-width:520px;margin:0 auto;border-radius:8px}.letter{text-align:center;border-bottom:3px solid #f58a1f;margin-bottom:8px}.letter img{height:130px}@media print{.letter img{print-color-adjust:exact}}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#17233f">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
 <body>
-<header><h1>شركة اسلام نصار لتجارة مواد البناء</h1><span id="who"></span><button onclick="theme()">ليل / نهار</button></header>
+<header><img src="logo.jpg" alt="إسلام نصار"><h1>شركة اسلام نصار لتجارة مواد البناء</h1><span id="who"></span><button onclick="theme()">ليل / نهار</button></header>
 <nav id="nav"></nav><main id="app"></main>
 <script>
 const T={cash:'خزنة',bank:'بنك',factory:'مصنع',client:'عميل',driver:'سائق',car:'سيارة',office:'مكتب نقل',expense:'مصروف',other:'حساب متفرق'};
@@ -79,10 +80,10 @@ async function send(op){try{if(API){db=(await api(op)).db}else{if(locked)throw n
 async function login(e){e.preventDefault();const v=Object.fromEntries(new FormData(e.target));API=v.api.trim();user={id:v.u,p:v.p};
  try{if(API){db=(await api()).db;save()}else{const pw=JSON.parse(localStorage.getItem('nassar-pw')||'{}');if(!pw[v.u]){if(v.p.length<4)throw new Error('أول دخول: اختار كلمة سر 4 حروف على الأقل');pw[v.u]=v.p;localStorage.setItem('nassar-pw',JSON.stringify(pw))}else if(pw[v.u]!==v.p)throw new Error('كلمة السر غلط');db=apply(db,{},v.u);save()}
   localStorage.setItem('nassar-api',API);view='dash';draw()}catch(err){user=null;alert(err.message)}}
-const loginView=()=>`<form class="box login" onsubmit="login(event)"><h2>تسجيل الدخول</h2><label>المستخدم<select name="u">${opts(USERS)}</select></label><label>كلمة السر<input type="password" name="p" required></label><details><summary>المزامنة مع Google Drive</summary><label>رابط Apps Script<input name="api" value="${h(API)}" dir="ltr"></label></details><button class="go">دخول</button></form>`;
+const loginView=()=>`<img class="hero" src="logo.jpg" alt="إسلام نصار لتجارة مواد البناء"><form class="box login" onsubmit="login(event)"><h2>تسجيل الدخول</h2><label>المستخدم<select name="u">${opts(USERS)}</select></label><label>كلمة السر<input type="password" name="p" required></label><details><summary>المزامنة مع Google Drive</summary><label>رابط Apps Script<input name="api" value="${h(API)}" dir="ltr"></label></details><button class="go">دخول</button></form>`;
 async function sync(){if(!API)return alert('المزامنة غير مفعلة');try{db=(await api()).db;save();draw()}catch(e){alert(e.message)}}
 function theme(t){t=t||(document.documentElement.dataset.theme==='dark'?'light':'dark');document.documentElement.dataset.theme=t;localStorage.setItem('nassar-theme',t)}
-function xlsx(){if(!window.XLSX)return alert('افتح الإنترنت مرة لتحميل مكتبة Excel');const wb=XLSX.utils.book_new();document.querySelectorAll('#app table').forEach((t,i)=>{const c=t.cloneNode(true);c.querySelectorAll('.np').forEach(n=>n.remove());XLSX.utils.book_append_sheet(wb,XLSX.utils.table_to_sheet(c),'جدول '+(i+1))});wb.Workbook={Views:[{RTL:true}]};XLSX.writeFile(wb,`${view}-${today()}.xlsx`)}
+function xlsx(){if(!window.XLSX)return alert('افتح الإنترنت مرة لتحميل مكتبة Excel');const wb=XLSX.utils.book_new();document.querySelectorAll('#app table').forEach((t,i)=>{const c=t.cloneNode(true);c.querySelectorAll('.np').forEach(n=>n.remove());XLSX.utils.book_append_sheet(wb,(ws=>(XLSX.utils.sheet_add_dom(ws,c,{origin:-1}),ws))(XLSX.utils.aoa_to_sheet([['إسلام نصار لتجارة مواد البناء'],['01007504448']])),'جدول '+(i+1))});wb.Workbook={Views:[{RTL:true}]};XLSX.writeFile(wb,`${view}-${today()}.xlsx`)}
 const tools=()=>`<div class="row np" style="margin:0 0 10px"><button onclick="xlsx()">تصدير Excel</button><button onclick="print()">طباعة / PDF</button></div>`;
 function dash(){const live=db.tx.filter(x=>!x.void),sum=(a,k)=>a.filter(x=>x.k===k).reduce((s,x)=>s+x.amt,0),td=live.filter(x=>x.d===today());
  const total=(t,s)=>db.parties.filter(p=>t.includes(p.t)).reduce((a,p)=>{const b=bal(p.id);return a+(s?Math.max(0,s*b):b)},0),who=['client','factory','driver','office','other'];
@@ -139,9 +140,9 @@ function build(){const p=P(sel.p);let b=p.open||0;const rows=[];
  const first=rows.length?rows[0].b-rows[0].v:b;return{p,rows,first,end:b}}
 function statement(){const ps=db.parties.slice().sort((a,b)=>a.t.localeCompare(b.t));if(!P(sel.p))sel.p=ps[0].id;st=build();const{p,rows,first,end}=st;
  return `<div class="box np"><div class="grid"><label>الحساب<select onchange="sel.p=this.value;draw()">${ps.map(a=>`<option value="${a.id}" ${a.id===p.id?'selected':''}>${T[a.t]} — ${h(a.n)}</option>`).join('')}</select></label><label>من<input type="date" value="${R.from}" onchange="R.from=this.value;draw()"></label><label>إلى<input type="date" value="${R.to}" onchange="R.to=this.value;draw()"></label></div><div class="row"><button onclick="print()">طباعة / PDF</button><button onclick="wa()">إرسال واتساب</button><button onclick="xlsx()">تصدير Excel</button></div></div>
- <div class="print"><h2>شركة اسلام نصار لتجارة مواد البناء</h2></div><h2>كشف حساب ${T[p.t]}: ${h(p.n)}</h2><p>الفترة: ${R.from||'من البداية'} إلى ${R.to||today()}</p>`+table(['التاريخ','البيان','مدين','دائن','الرصيد'],`<tr><td></td><td>رصيد سابق</td><td></td><td></td><td class="n">${f(Math.abs(first))} ${state(p,first)}</td></tr>`+rows.map(r=>`<tr><td>${r.d}</td><td>${h(r.t)}</td><td class="n">${r.v>0?f(r.v):''}</td><td class="n">${r.v<0?f(-r.v):''}</td><td>${f(Math.abs(r.b))} ${state(p,r.b)}</td></tr>`).join('')+`<tr class="tot"><td></td><td>الرصيد النهائي</td><td></td><td></td><td class="red">${f(Math.abs(end))} ${state(p,end)}</td></tr>`)}
+ <h2>كشف حساب ${T[p.t]}: ${h(p.n)}</h2><p>الفترة: ${R.from||'من البداية'} إلى ${R.to||today()}</p>`+table(['التاريخ','البيان','مدين','دائن','الرصيد'],`<tr><td></td><td>رصيد سابق</td><td></td><td></td><td class="n">${f(Math.abs(first))} ${state(p,first)}</td></tr>`+rows.map(r=>`<tr><td>${r.d}</td><td>${h(r.t)}</td><td class="n">${r.v>0?f(r.v):''}</td><td class="n">${r.v<0?f(-r.v):''}</td><td>${f(Math.abs(r.b))} ${state(p,r.b)}</td></tr>`).join('')+`<tr class="tot"><td></td><td>الرصيد النهائي</td><td></td><td></td><td class="red">${f(Math.abs(end))} ${state(p,end)}</td></tr>`)}
 function wa(){const{p,rows,first,end}=st,last=rows.slice(-25);
- const msg=`*شركة اسلام نصار لتجارة مواد البناء*\nكشف حساب: ${p.n}\nحتى ${R.to||today()}\nرصيد سابق: ${f(Math.abs(last.length?last[0].b-last[0].v:first))} ${state(p,last.length?last[0].b-last[0].v:first)}\n\n`+last.map(r=>`${r.d} | ${r.t} | ${r.v>0?'مدين':'دائن'} ${f(Math.abs(r.v))}`).join('\n')+`\n\n*الرصيد: ${f(Math.abs(end))} ${state(p,end)}*`;
+ const msg=`*شركة اسلام نصار لتجارة مواد البناء*\nكشف حساب: ${p.n}\nحتى ${R.to||today()}\nرصيد سابق: ${f(Math.abs(last.length?last[0].b-last[0].v:first))} ${state(p,last.length?last[0].b-last[0].v:first)}\n\n`+last.map(r=>`${r.d} | ${r.t} | ${r.v>0?'مدين':'دائن'} ${f(Math.abs(r.v))}`).join('\n')+`\n\n*الرصيد: ${f(Math.abs(end))} ${state(p,end)}*\n\n📞 01007504448`;
  let ph=String(p.ph||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g,'');if(ph.startsWith('0'))ph='2'+ph;open(`https://wa.me/${ph}?text=${encodeURIComponent(msg)}`)}
 function file(n,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text]));a.download=n;a.click()}
 
@@ -152,7 +153,7 @@ function restore(i){i.files[0]?.text().then(t=>{try{const d=JSON.parse(t);if(!d.
 const V={dash:['الرئيسية',dash],home:['تسجيل الحركات',home],journal:['اليومية',journal],statement:['كشف حساب',statement],accounts:['الحسابات',accounts],backup:['نسخة احتياطية',backup]};
 function draw(){$('#who').innerHTML=user?`${USERS[user.id]} <button onclick="sync()">تحديث</button> <button onclick="location.reload()">خروج</button>`:'';
  $('#nav').innerHTML=user?Object.entries(V).map(([k,a])=>`<button class="${k===view?'on':''}" onclick="view='${k}';draw()">${a[0]}</button>`).join(''):'';
- $('#app').innerHTML=(locked?'<p class="box red">التخزين غير متاح هنا.</p>':'')+(user?V[view][1]():loginView())}
+ $('#app').innerHTML=(locked?'<p class="box red">التخزين غير متاح هنا.</p>':'')+(user?'<div class="print letter"><img src="logo.jpg" alt=""><div>إسلام نصار لتجارة مواد البناء — 01007504448</div></div>'+(view==='dash'?'<img class="hero np" src="logo.jpg" alt="">':'')+V[view][1]():loginView())}
 theme(localStorage.getItem('nassar-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
 draw();
