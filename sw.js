@@ -1,0 +1,1 @@
+self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||/script\.google/.test(e.request.url))return;e.respondWith(fetch(e.request).then(r=>{const c=r.clone();caches.open('n1').then(k=>k.put(e.request,c));return r}).catch(()=>caches.match(e.request)))});
