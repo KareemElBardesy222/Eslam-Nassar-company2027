@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>شركة اسلام نصار لتجارة وتوزيع مواد البناء </title>
+<title>دفتر اسلام نصار</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#e9eae6;--paper:#fff;--ink:#17233f;--pen:#2447a8;--red:#b8272e;--line:#b9c0cf;--soft:#f3f5f9;color-scheme:light}
@@ -31,13 +31,13 @@ th,td{border:1px solid var(--line);padding:5px 8px;text-align:right}th{backgroun
 header{border-bottom:4px solid #f58a1f}header img{height:56px;border-radius:4px}.hero{display:block;width:100%;max-width:520px;margin:0 auto;border-radius:8px}.letter{text-align:center;border-bottom:3px solid #f58a1f;margin-bottom:8px}.letter img{height:130px}@media print{.letter img{print-color-adjust:exact}}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#17233f">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 <body>
 <header><img src="logo.jpg" alt="إسلام نصار"><h1>شركة اسلام نصار لتجارة مواد البناء</h1><span id="who"></span><button onclick="theme()">ليل / نهار</button></header>
 <nav id="nav"></nav><main id="app"></main>
 <script>
-const T={cash:'خزنة',bank:'بنك',factory:'مصنع',client:'عميل',driver:'سائق',car:'سيارة',office:'مكتب نقل',expense:'مصروف',other:'حساب متفرق'};
+const T={cash:'خزنة',bank:'بنك',factory:'مصنع',client:'عميل',driver:'سائق',car:'سيارة',office:'مكتب نقل',expense:'مصروف',other:'حساب متفرق',fixed:'أصل ثابت',capital:'رأس مال / شركاء',loan:'قرض / التزام',revenue:'إيراد آخر'};
 const K={in:'تحصيل',out:'دفع / مصروف',bon:'بون أسمنت',move:'إيداع عميل بالمصنع / تسوية',adj:'فرق أسعار المصنع'};
 const KEY='nassar-v1',$=s=>document.querySelector(s);
 let db={parties:[{id:'c',n:'الخزنة',t:'cash',open:0},{id:'b',n:'بنك مصر',t:'bank',open:0}],tx:[]},locked=false,view='home',edit=null,kind='in',sel={p:'',a:'',b:''},day;
@@ -45,7 +45,7 @@ try{const s=localStorage.getItem(KEY);if(s)db=JSON.parse(s)}catch(e){locked=true
 const save=()=>{if(locked)return alert('التخزين غير متاح: نزّل الملف وافتحه في Chrome');try{localStorage.setItem(KEY+(API?"-cloud":""),JSON.stringify(db))}catch(e){alert('لم يتم الحفظ! خذ نسخة احتياطية')}};
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);day=today();
 const num=v=>{const s=String(v||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g,'.').replace(/[,٬،\s]/g,'');return Number(s)||0};
-const f=v=>(Math.round(v*100)/100).toLocaleString('en-US');
+const f=v=>(Math.round(v*100)/100||0).toLocaleString('en-US');
 const tn=v=>Number(v||0).toFixed(3),tons=v=>num(String(v||'').replace(/[,،٬٫]/g,'.'));
 const h=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const P=id=>db.parties.find(p=>p.id===id),name=id=>P(id)?.n||'';
@@ -89,8 +89,8 @@ function dash(){const live=db.tx.filter(x=>!x.void),sum=(a,k)=>a.filter(x=>x.k==
  const total=(t,s)=>db.parties.filter(p=>t.includes(p.t)).reduce((a,p)=>{const b=bal(p.id);return a+(s?Math.max(0,s*b):b)},0),who=['client','factory','driver','office','other'];
  const cards=[['رصيد الخزنة',total(['cash'])],['أرصدة البنوك',total(['bank'])],['لنا عند الغير',total(who,1)],['علينا للغير',total(who,-1)],['تحصيل اليوم',sum(td,'in')],['مدفوع اليوم',sum(td,'out')]];
  const tm=live.filter(x=>x.k==='bon'&&x.d.startsWith(today().slice(0,7))).reduce((a,x)=>a+x.qty,0);
- const top=db.parties.filter(p=>p.t==='client').map(p=>[p.n,bal(p.id)]).filter(a=>a[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,5),max=top[0]?.[1];
- return tools()+`<div class="stats">${cards.map(a=>`<div class="box">${a[0]}<b>${f(a[1])}</b></div>`).join('')}<div class="box">أطنان الشهر<b>${tn(tm)}</b></div></div><h2>أعلى العملاء مديونية</h2>`+table(['العميل','المديونية'],top.map(a=>`<tr><td>${h(a[0])}<div class="bar" style="width:${a[1]/max*100}%"></div></td><td>${f(a[1])}</td></tr>`).join(''))}
+ const top=db.parties.filter(p=>p.t==='client').map(p=>[p.n,bal(p.id),live.filter(x=>(x.k==='in'||x.k==='move')&&x.from===p.id).sort((a,b)=>a.d.localeCompare(b.d)).pop()]).filter(a=>a[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,5),max=top[0]?.[1];
+ return tools()+`<div class="stats">${cards.map(a=>`<div class="box">${a[0]}<b>${f(a[1])}</b></div>`).join('')}<div class="box">أطنان الشهر<b>${tn(tm)}</b></div></div><h2>أعلى العملاء مديونية</h2>`+table(['العميل','المديونية','آخر إيداع','قيمته'],top.map(a=>`<tr><td>${h(a[0])}<div class="bar" style="width:${a[1]/max*100}%"></div></td><td>${f(a[1])}</td><td>${a[2]?a[2].d:'لم يودع'}</td><td>${a[2]?f(a[2].amt):''}</td></tr>`).join(''))}
 const opts=(o,v)=>Object.entries(o).map(([k,n])=>`<option value="${k}" ${k===v?'selected':''}>${n}</option>`).join('');
 function party(key,label,def,id){const p=P(id),t=p?.t||def;
  return `<label>${label}<span class="pair"><select name="${key}_t" onchange="fill(this)">${opts(T,t)}</select><input name="${key}" list="l_${key}" value="${h(p?.n)}" autocomplete="off" placeholder="اختر أو اكتب اسم جديد"></span><datalist id="l_${key}">${list(t)}</datalist></label>`}
@@ -139,8 +139,22 @@ function build(){const p=P(sel.p);let b=p.open||0;const rows=[];
  db.tx.slice().sort((a,c)=>a.d.localeCompare(c.d)).forEach(x=>lines(x).forEach(l=>{if(l[0]!==p.id||(R.to&&x.d>R.to))return;b+=l[1];if(!R.from||x.d>=R.from)rows.push({d:x.d,t:'#'+x.sn+' '+desc(x,p),v:l[1],b})}));
  const first=rows.length?rows[0].b-rows[0].v:b;return{p,rows,first,end:b}}
 function statement(){const ps=db.parties.slice().sort((a,b)=>a.t.localeCompare(b.t));if(!P(sel.p))sel.p=ps[0].id;st=build();const{p,rows,first,end}=st;
- return `<div class="box np"><div class="grid"><label>الحساب<select onchange="sel.p=this.value;draw()">${ps.map(a=>`<option value="${a.id}" ${a.id===p.id?'selected':''}>${T[a.t]} — ${h(a.n)}</option>`).join('')}</select></label><label>من<input type="date" value="${R.from}" onchange="R.from=this.value;draw()"></label><label>إلى<input type="date" value="${R.to}" onchange="R.to=this.value;draw()"></label></div><div class="row"><button onclick="print()">طباعة / PDF</button><button onclick="wa()">إرسال واتساب</button><button onclick="xlsx()">تصدير Excel</button></div></div>
+ return `<div class="box np"><div class="grid"><label>الحساب<select onchange="sel.p=this.value;draw()">${ps.map(a=>`<option value="${a.id}" ${a.id===p.id?'selected':''}>${T[a.t]} — ${h(a.n)}</option>`).join('')}</select></label><label>من<input type="date" value="${R.from}" onchange="R.from=this.value;draw()"></label><label>إلى<input type="date" value="${R.to}" onchange="R.to=this.value;draw()"></label></div><div class="row"><button onclick="print()">طباعة / PDF</button><button class="go" onclick="preview(this)">معاينة وإرسال PDF</button><button onclick="wa()">رسالة نصية واتساب</button><button onclick="xlsx()">تصدير Excel</button></div></div>
  <h2>كشف حساب ${T[p.t]}: ${h(p.n)}</h2><p>الفترة: ${R.from||'من البداية'} إلى ${R.to||today()}</p>`+table(['التاريخ','البيان','مدين','دائن','الرصيد'],`<tr><td></td><td>رصيد سابق</td><td></td><td></td><td class="n">${f(Math.abs(first))} ${state(p,first)}</td></tr>`+rows.map(r=>`<tr><td>${r.d}</td><td>${h(r.t)}</td><td class="n">${r.v>0?f(r.v):''}</td><td class="n">${r.v<0?f(-r.v):''}</td><td>${f(Math.abs(r.b))} ${state(p,r.b)}</td></tr>`).join('')+`<tr class="tot"><td></td><td>الرصيد النهائي</td><td></td><td></td><td class="red">${f(Math.abs(end))} ${state(p,end)}</td></tr>`)}
+let PDF=null;
+async function preview(btn){if(!window.html2canvas||!window.jspdf)return alert('افتح الإنترنت وحدّث الصفحة لتحميل مكتبة PDF');btn.disabled=true;btn.textContent='جاري التجهيز…';
+ const rows=[...document.querySelectorAll('#app table tr')],head=rows.shift().outerHTML,title=`كشف حساب ${T[st.p.t]}: ${h(st.p.n)}`,pages=[],pdf=new jspdf.jsPDF();
+ try{for(let i=0;i<rows.length;i+=18){const d=document.createElement('div');d.style.cssText='position:absolute;top:0;left:-9999px;width:794px;padding:24px;background:#fff;color:#000;direction:rtl';
+  d.innerHTML=`<div class="letter"><img src="logo.jpg" style="height:130px"><div>إسلام نصار لتجارة مواد البناء — 01007504448</div></div><h2>${title}</h2><p>حتى ${R.to||today()} — صفحة ${pages.length+1}</p><table>${head}${rows.slice(i,i+18).map(r=>r.outerHTML).join('')}</table>`;
+  document.body.appendChild(d);const c=await html2canvas(d,{scale:2,onclone:o=>o.documentElement.dataset.theme='light'});d.remove();
+  const img=c.toDataURL('image/jpeg',.9),k=Math.min(210/c.width,297/c.height);if(pages.length)pdf.addPage();pdf.addImage(img,'JPEG',(210-c.width*k)/2,0,c.width*k,c.height*k);pages.push(img)}
+  PDF=new File([pdf.output('blob')],`كشف حساب ${st.p.n}.pdf`,{type:'application/pdf'});
+  const o=document.createElement('div');o.id='pv';o.className='np';o.style.cssText='position:fixed;inset:0;overflow:auto;background:var(--bg);z-index:9;padding:10px';
+  o.innerHTML=`<div class="row" style="margin:0 0 10px"><button class="go" onclick="sharePdf()">إرسال الملف</button><button onclick="savePdf()">تنزيل PDF</button><button onclick="document.getElementById('pv').remove()">إغلاق</button></div>${pages.map(p=>`<img src="${p}" style="display:block;width:100%;max-width:794px;margin:0 auto 10px">`).join('')}`;document.body.appendChild(o)
+ }catch(e){alert('تعذر تجهيز الملف: '+e.message)}btn.disabled=false;btn.textContent='معاينة وإرسال PDF'}
+function savePdf(){const a=document.createElement('a');a.href=URL.createObjectURL(PDF);a.download=PDF.name;a.click()}
+async function sharePdf(){if(navigator.canShare?.({files:[PDF]})){try{await navigator.share({files:[PDF]})}catch(e){if(e.name!=='AbortError')alert('تعذرت المشاركة، استخدم تنزيل PDF')}}
+ else{savePdf();alert('الملف اتنزّل. افتح محادثة واتساب وأرفقه من المشبك 📎');let ph=String(st.p.ph||'').replace(/\D/g,'');if(ph.startsWith('0'))ph='2'+ph;open(`https://wa.me/${ph}`)}}
 function wa(){const{p,rows,first,end}=st,last=rows.slice(-25);
  const msg=`*شركة اسلام نصار لتجارة مواد البناء*\nكشف حساب: ${p.n}\nحتى ${R.to||today()}\nرصيد سابق: ${f(Math.abs(last.length?last[0].b-last[0].v:first))} ${state(p,last.length?last[0].b-last[0].v:first)}\n\n`+last.map(r=>`${r.d} | ${r.t} | ${r.v>0?'مدين':'دائن'} ${f(Math.abs(r.v))}`).join('\n')+`\n\n*الرصيد: ${f(Math.abs(end))} ${state(p,end)}*\n\n📞 01007504448`;
  let ph=String(p.ph||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g,'');if(ph.startsWith('0'))ph='2'+ph;open(`https://wa.me/${ph}?text=${encodeURIComponent(msg)}`)}
@@ -150,9 +164,37 @@ function accounts(){return `<div class="box"><h2>إضافة حساب / رصيد 
 function addP(e){e.preventDefault();const v=Object.fromEntries(new FormData(e.target)),n=v.n.trim();if(!n)return;send({a:'party',p:{id:'p'+Date.now(),n,t:v.t,ph:v.ph,open:num(v.open)*v.s}}).then(ok=>ok&&draw())}
 function backup(){return `<div class="box"><h2>النسخ الاحتياطي</h2><p>البيانات محفوظة في المتصفح على الجهاز ده فقط. خذ نسخة آخر كل يوم.</p><div class="row"><button class="go" onclick="file('backup-${today()}.json',JSON.stringify(db))">تنزيل نسخة احتياطية</button><label>استرجاع نسخة (تحل محل البيانات الحالية)<input type="file" accept=".json" onchange="restore(this)"></label></div></div>`}
 function restore(i){i.files[0]?.text().then(t=>{try{const d=JSON.parse(t);if(!d.parties||!d.tx)throw 0;send({a:'restore',db:d}).then(ok=>{if(ok){view='dash';draw()}})}catch(e){alert('الملف ليس نسخة احتياطية صحيحة')}})}
-const V={dash:['الرئيسية',dash],home:['تسجيل الحركات',home],journal:['اليومية',journal],statement:['كشف حساب',statement],accounts:['الحسابات',accounts],backup:['نسخة احتياطية',backup]};
+let F={from:'',to:''};
+function fin(){const from=F.from||today().slice(0,4)+'-01-01',to=F.to||today();
+ /* قيود اليومية: + مدين / - دائن ، لكل حساب رصيد أول وحركة */
+ const A={},add=(k,n,t,v,d)=>{const a=A[k]||(A[k]={n,t,o:0,dr:0,cr:0});if(d<from)a.o+=v;else if(v>0)a.dr+=v;else a.cr-=v};
+ const acc=(id,v,d)=>{const p=P(id);add(id,p.n,p.t,v,d)};
+ db.parties.forEach(p=>{if(p.open){acc(p.id,p.open,'');add('OB','أرصدة افتتاحية (حقوق ملكية)','equity',-p.open,'')}});
+ const flow={'التشغيلية':0,'الاستثمارية':0,'التمويلية':0};
+ db.tx.filter(x=>!x.void&&x.d<=to).forEach(x=>{const d=x.d;
+  if(x.k==='bon'){const s=x.qty*x.sell,c=x.qty*x.buy,n=(x.freight||0)+(x.drv||0);acc(x.client,s,d);add('S','المبيعات','sales',-s,d);acc(x.factory,-c,d);add('C','المشتريات (تكلفة المبيعات)','cogs',c,d);
+   if(x.freight&&x.office){acc(x.office,-x.freight,d)}if(x.drv&&x.driver){acc(x.driver,-x.drv,d)}if(n)add('N','نولون ونقل','expense',n,d)}
+  else if(x.k==='adj'){acc(x.factory,x.amt,d);add('C','المشتريات (تكلفة المبيعات)','cogs',-x.amt,d)}
+  else{acc(x.to,x.amt,d);acc(x.from,-x.amt,d);const a=P(x.to),b=P(x.from),ca=p=>p.t==='cash'||p.t==='bank';
+   if(d>=from&&ca(a)!==ca(b)){const o=ca(a)?b:a;flow[o.t==='fixed'?'الاستثمارية':o.t==='capital'||o.t==='loan'?'التمويلية':'التشغيلية']+=ca(a)?x.amt:-x.amt}}});
+ const L=Object.values(A).map(a=>({...a,e:a.o+a.dr-a.cr})),S=(fn,k='e')=>L.filter(fn).reduce((s,a)=>s+a[k],0);
+ const isPL=a=>['sales','cogs','expense','car','revenue'].includes(a.t),isEq=a=>a.t==='equity'||a.t==='capital',bsx=a=>!isPL(a)&&!isEq(a)&&a.t!=='fixed'&&a.t!=='loan';
+ const mv=a=>a.dr-a.cr,per=t=>L.filter(a=>t.includes(a.t)).reduce((s,a)=>s+mv(a),0);
+ const sales=-per(['sales']),cogs=per(['cogs']),other=-per(['revenue']),exp=per(['expense','car']),profit=sales-cogs+other-exp,retained=-S(isPL,'o');
+ const row=(n,v,c='')=>`<tr class="${c}"><td>${h(n)}</td><td class="n">${f(v)}</td></tr>`,st2=(title,rows)=>`<h2>${title}</h2>`+table(['البند','المبلغ (جنيه)'],rows);
+ const tb=L.filter(a=>a.o||a.dr||a.cr).map(a=>`<tr><td>${h(a.n)}</td><td class="n">${f(a.o)}</td><td class="n">${f(a.dr)}</td><td class="n">${f(a.cr)}</td><td class="n">${a.e>0?f(a.e):''}</td><td class="n">${a.e<0?f(-a.e):''}</td></tr>`).join('')+`<tr class="tot"><td>الإجمالي</td><td class="n">${f(S(()=>1,'o'))}</td><td class="n">${f(S(()=>1,'dr'))}</td><td class="n">${f(S(()=>1,'cr'))}</td><td class="n">${f(S(a=>a.e>0))}</td><td class="n">${f(-S(a=>a.e<0))}</td></tr>`;
+ const nca=S(a=>a.t==='fixed'),ca=S(a=>bsx(a)&&a.e>0),cl=-S(a=>bsx(a)&&a.e<0),loan=-S(a=>a.t==='loan'),cap=-S(a=>a.t==='capital'),ob=-S(a=>a.t==='equity'),eq=cap+ob+retained+profit;
+ const list=fn=>L.filter(a=>fn(a)&&Math.abs(a.e)>.004).map(a=>row(a.n,Math.abs(a.e))).join('');
+ const capO=-S(a=>a.t==='capital','o'),obO=-S(a=>a.t==='equity','o'),eqO=capO+obO+retained;
+ const cashEnd=S(a=>a.t==='cash'||a.t==='bank'),net=Object.values(flow).reduce((a,b)=>a+b,0);
+ return `<div class="box np"><div class="grid"><label>من<input type="date" value="${from}" onchange="F.from=this.value;draw()"></label><label>إلى<input type="date" value="${to}" onchange="F.to=this.value;draw()"></label></div></div>`+tools()+`<p>الفترة من ${from} إلى ${to}</p><h2>ميزان المراجعة</h2>`+table(['الحساب','رصيد أول المدة','مدين','دائن','رصيد مدين','رصيد دائن'],tb)
+ +st2('قائمة الدخل',row('المبيعات',sales)+row('تكلفة المبيعات',-cogs)+row('مجمل الربح',sales-cogs,'tot')+row('إيرادات أخرى',other)+row('المصروفات والنقل',-exp)+row('صافي ربح الفترة قبل الضريبة',profit,'tot'))
+ +st2('قائمة المركز المالي',row('أصول غير متداولة',nca,'tot')+list(a=>a.t==='fixed')+row('أصول متداولة',ca,'tot')+list(a=>bsx(a)&&a.e>0)+row('إجمالي الأصول',nca+ca,'tot')+row('حقوق الملكية',eq,'tot')+row('رأس المال وجاري الشركاء',cap)+row('أرصدة افتتاحية',ob)+row('أرباح مرحلة وأرباح الفترة',retained+profit)+row('قروض والتزامات',loan,'tot')+row('التزامات متداولة',cl,'tot')+list(a=>bsx(a)&&a.e<0)+row('إجمالي حقوق الملكية والالتزامات',eq+loan+cl,'tot'))
+ +st2('قائمة التغيرات في حقوق الملكية',row('رصيد أول الفترة',eqO)+row('زيادة (سحب) رأس المال',cap-capO)+row('أرصدة افتتاحية مضافة',ob-obO)+row('ربح الفترة',profit)+row('رصيد آخر الفترة',eq,'tot'))
+ +st2('قائمة التدفقات النقدية (الطريقة المباشرة)',Object.entries(flow).map(a=>row('صافي النقدية من الأنشطة '+a[0],a[1])).join('')+row('صافي التغير في النقدية',net,'tot')+row('النقدية أول الفترة',cashEnd-net)+row('النقدية آخر الفترة',cashEnd,'tot'))}
+const V={fin:['القوائم المالية',fin],dash:['الرئيسية',dash],home:['تسجيل الحركات',home],journal:['اليومية',journal],statement:['كشف حساب',statement],accounts:['الحسابات',accounts],backup:['نسخة احتياطية',backup]};
 function draw(){$('#who').innerHTML=user?`${USERS[user.id]} <button onclick="sync()">تحديث</button> <button onclick="location.reload()">خروج</button>`:'';
- $('#nav').innerHTML=user?Object.entries(V).map(([k,a])=>`<button class="${k===view?'on':''}" onclick="view='${k}';draw()">${a[0]}</button>`).join(''):'';
+ $('#nav').innerHTML=user?Object.entries(V).sort((a,b)=>(a[0]==='fin')-(b[0]==='fin')).map(([k,a])=>`<button class="${k===view?'on':''}" onclick="view='${k}';draw()">${a[0]}</button>`).join(''):'';
  $('#app').innerHTML=(locked?'<p class="box red">التخزين غير متاح هنا.</p>':'')+(user?'<div class="print letter"><img src="logo.jpg" alt=""><div>إسلام نصار لتجارة مواد البناء — 01007504448</div></div>'+(view==='dash'?'<img class="hero np" src="logo.jpg" alt="">':'')+V[view][1]():loginView())}
 theme(localStorage.getItem('nassar-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
