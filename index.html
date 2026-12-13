@@ -79,6 +79,7 @@ function apply(db,op,who){const admin=who==='kareem',need=k=>{if(!can(db,who,k))
   if(i>=0){const old=db.tx[i];if(old.void)need('none');x.sn=old.sn;x.by=old.by;x.edited=who;db.tx[i]=x}else{db.seq=(db.seq||0)+1;x.sn=db.seq;x.by=who;db.tx.push(x)}}
  if(op.a==='void'){need('void');const t=db.tx.find(t=>t.id===op.id);if(t)t.void=who}
  if(op.a==='party'){need('acc');const o=same(op.p);if(!o)db.parties.push(op.p);else{if(!admin)need('edit');['ph','open','cat'].forEach(k=>{if(op.p[k])o[k]=op.p[k]})}}
+ if(op.a==='att'){need('add');(db.att=db.att||{})[op.d]=op.m}
  if(op.a==='set'){if(!admin)need('none');db.set=op.set}
  if(op.a==='restore'){if(!admin)need('none');db=op.db}
  db.tx.forEach(t=>{if(!t.sn)t.sn=db.seq=(db.seq||0)+1});return db}
@@ -214,7 +215,7 @@ function fin(){const from=F.from||today().slice(0,4)+'-01-01',to=F.to||today();
  st2('قائمة المركز المالي',row('أصول غير متداولة',nca,'tot')+list(a=>a.t==='fixed')+row('أصول متداولة',ca,'tot')+list(a=>bsx(a)&&a.e>0)+row('إجمالي الأصول',nca+ca,'tot')+row('حقوق الملكية',eq,'tot')+row('رأس المال وجاري الشركاء',cap)+row('أرصدة افتتاحية',ob)+row('أرباح مرحلة وأرباح الفترة',retained+profit)+row('قروض والتزامات',loan,'tot')+row('التزامات متداولة',cl,'tot')+list(a=>bsx(a)&&a.e<0)+row('إجمالي حقوق الملكية والالتزامات',eq+loan+cl,'tot')),
  st2('قائمة التغيرات في حقوق الملكية',row('رصيد أول الفترة',eqO)+row('زيادة (سحب) رأس المال',cap-capO)+row('أرصدة افتتاحية مضافة',ob-obO)+row('ربح الفترة',profit)+row('رصيد آخر الفترة',eq,'tot')),
  st2('قائمة التدفقات النقدية (الطريقة المباشرة)',Object.entries(flow).map(a=>row('صافي النقدية من الأنشطة '+a[0],a[1])).join('')+row('صافي التغير في النقدية',net,'tot')+row('النقدية أول الفترة',cashEnd-net)+row('النقدية آخر الفترة',cashEnd,'tot'))].filter((v,i)=>F.s==='all'||+F.s===i).join('')}
-const amt=x=>x.k==='bon'?x.qty*x.sell:x.k==='haul'?x.nol:x.amt,allow=k=>user&&(k==='set'?user.id==='kareem':['fin','rep'].includes(k)?can(db,user.id,k):k==='accounts'||k==='staff'?can(db,user.id,'acc'):true);
+const amt=x=>x.k==='bon'?x.qty*x.sell:x.k==='haul'?x.nol:x.amt,allow=k=>user&&(k==='set'?user.id==='kareem':['fin','rep'].includes(k)?can(db,user.id,k):['accounts','staff','att'].includes(k)?can(db,user.id,'acc'):true);
 const CATS=['سائب','معبأ','آخرون'],catOf=p=>p.cat||db.tx.filter(x=>!x.void&&x.client===p.id&&x.cem).pop()?.cem||'آخرون';
 let cat='',W={p:'',a:'',b:''},RP={t:'day',d:''};
 setInterval(()=>{const c=$('#clock');if(c)c.textContent=new Date().toLocaleString('ar-EG')},1000);
@@ -258,8 +259,22 @@ async function addWage(e){e.preventDefault();const fd=new FormData(e.target),v=O
  for(const r of rows){const note=`${+r.q.toFixed(3)} × ${f(r.rate)}${v.sn?' · حركة '+v.sn:''}${v.note?' — '+v.note:''}`;
   if(!await send({a:'tx',parties:[acc],x:{id:'t'+Date.now()+Math.random().toString(36).slice(2,6),k:'wage',d:v.d,from:r.p.id,to:acc.id,amt:r.amt,note}}))break}
  day=v.d;draw()}
-const V={staff:['الموظفين والعمال',staff],draws:['بيان المسحوبات',draws],rep:['التقرير الشامل',rep],set:['الإعدادات',settings],fin:['القوائم المالية',fin],dash:['الرئيسية',dash],home:['تسجيل الحركات',home],journal:['اليومية',journal],statement:['كشف حساب',statement],accounts:['الحسابات',accounts],backup:['نسخة احتياطية',backup]};
-const O=['dash','home','journal','statement','draws','accounts','staff','rep','fin','backup','set'];
+const AS={'':'—',p:'حاضر',h:'نص يوم',a:'غايب',v:'إجازة بأجر'};let AT={d:'',a:'',b:''};
+const attStaff=()=>staffList().filter(p=>/^(day|month)/.test(p.cat));
+function count(id){const a=AT.a||today().slice(0,8)+'01',b=AT.b||today(),c={p:0,h:0,a:0,v:0};Object.entries(db.att||{}).forEach(([d,m])=>{if(d>=a&&d<=b&&m[id])c[m[id]]++});
+ const[m,r]=P(id).cat.split('|'),days=c.p+c.v+c.h/2,off=c.a+c.h/2;
+ return{a,b,c,m,q:m==='day'?days:1,amt:Math.round((m==='day'?days*r:Math.max(0,r-off*r/30))*100)/100,any:c.p+c.h+c.a+c.v}}
+function att(){const l=attStaff(),d=AT.d||today(),m=(db.att||{})[d]||{};if(!l.length)return '<p class="box">ضيف الأول عامل يومية أو موظف راتب من تبويب "الموظفين والعمال"</p>';
+ return `<form class="box np" onsubmit="saveAtt(event)"><h2>حضور وغياب</h2><label>اليوم<input type="date" name="d" value="${d}" onchange="AT.d=this.value;draw()"></label><div class="grid">${l.map(p=>`<label>${h(p.n)}<select name="${p.id}">${opts(AS,m[p.id]||'')}</select></label>`).join('')}</div><div class="row"><button class="go">حفظ الحضور</button></div></form>
+ <div class="box np grid"><label>الحساب من<input type="date" value="${AT.a||today().slice(0,8)+'01'}" onchange="AT.a=this.value;draw()"></label><label>إلى<input type="date" value="${AT.b||today()}" onchange="AT.b=this.value;draw()"></label></div>`+tools()+table(['الاسم','حاضر','نص يوم','غياب','إجازة','المستحق',''],l.map(p=>{const k=count(p.id);return `<tr><td>${h(p.n)}</td><td>${k.c.p}</td><td>${k.c.h}</td><td>${k.c.a}</td><td>${k.c.v}</td>${num2(k.amt)}<td class="np">${k.any?`<button onclick="payAtt(this,'${p.id}')">تسجيل الاستحقاق</button>`:''}</td></tr>`}).join(''))}
+function saveAtt(e){e.preventDefault();const v=Object.fromEntries(new FormData(e.target)),d=v.d,m={};attStaff().forEach(p=>{if(v[p.id])m[p.id]=v[p.id]});
+ send({a:'att',d,m}).then(ok=>{if(!ok)return;if(!db.att?.[d])return alert('لم يتم الحفظ: حدّث Code.gs واعمل New version');AT.d=d;draw();alert('تم حفظ حضور '+d)})}
+function payAtt(btn,id){const k=count(id);if(db.tx.some(x=>!x.void&&x.k==='wage'&&x.from===id&&x.per&&x.per[0]<=k.b&&x.per[1]>=k.a))return alert('فيه استحقاق مسجل لنفس الفترة. الغيه الأول لو عايز تعيده');
+ if(!k.amt)return alert('المستحق صفر');btn.disabled=true;const acc=db.parties.find(p=>p.n==='أجور ومرتبات'&&p.t==='expense')||{id:'wg',n:'أجور ومرتبات',t:'expense',open:0};
+ const note=`من ${k.a} إلى ${k.b} · حضور ${k.c.p} · نص ${k.c.h} · غياب ${k.c.a} · إجازة ${k.c.v}`;
+ send({a:'tx',parties:[acc],x:{id:'t'+Date.now(),k:'wage',d:k.b,per:[k.a,k.b],from:id,to:acc.id,amt:k.amt,note}}).then(ok=>{if(ok)draw();else btn.disabled=false})}
+const V={att:['الحضور والغياب',att],staff:['الموظفين والعمال',staff],draws:['بيان المسحوبات',draws],rep:['التقرير الشامل',rep],set:['الإعدادات',settings],fin:['القوائم المالية',fin],dash:['الرئيسية',dash],home:['تسجيل الحركات',home],journal:['اليومية',journal],statement:['كشف حساب',statement],accounts:['الحسابات',accounts],backup:['نسخة احتياطية',backup]};
+const O=['dash','home','journal','statement','draws','accounts','staff','att','rep','fin','backup','set'];
 function draw(){if(user&&!allow(view))view='dash';if(user&&db.set?.names)localStorage.setItem('nassar-names',JSON.stringify(db.set.names));$('#who').innerHTML=user?`${h(UN(user.id))} <button onclick="sync()">تحديث</button> <button onclick="localStorage.removeItem('nassar-me');location.reload()">خروج</button>`:'';
  $('#nav').innerHTML=user?Object.entries(V).filter(a=>allow(a[0])).sort((a,b)=>O.indexOf(a[0])-O.indexOf(b[0])).map(([k,a])=>`<button class="${k===view?'on':''}" onclick="view='${k}';draw()">${a[0]}</button>`).join(''):'';
  $('#app').innerHTML=(locked?'<p class="box red">التخزين غير متاح هنا.</p>':'')+(user?'<div class="print letter"><img src="logo.jpg" alt=""><div>إسلام نصار لتجارة مواد البناء — 01007504448</div></div>'+(view==='dash'?'<img class="hero np" src="logo.jpg" alt="">':'')+V[view][1]():loginView())}
