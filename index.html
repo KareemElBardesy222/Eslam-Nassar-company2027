@@ -29,7 +29,7 @@ th,td{border:1px solid var(--line);padding:5px 8px;text-align:right}th{backgroun
 @media print{:root,:root[data-theme=dark]{--bg:#fff;--paper:#fff;--ink:#000;--line:#777;--soft:#eee;--red:#900}nav,.np,header{display:none!important}.print{display:block}.box{border:0;padding:0}main{max-width:none}}
 .login{max-width:360px;margin:30px auto;display:grid;gap:12px}.void td{text-decoration:line-through;opacity:.55}.bar{height:6px;background:var(--pen)}header{display:flex;gap:8px;align-items:center;flex-wrap:wrap}header h1{flex:1}
 header{border-bottom:4px solid #f58a1f}header img{height:56px;border-radius:4px}.hero{display:block;width:100%;max-width:520px;margin:0 auto;border-radius:8px}.letter{text-align:center;border-bottom:3px solid #f58a1f;margin-bottom:8px}.letter img{height:130px}@media print{.letter img{print-color-adjust:exact}}
-@page{margin:0}@media print{main{padding:10mm!important;box-decoration-break:clone;-webkit-box-decoration-break:clone}}
+@page{size:A4 landscape;margin:0}@media print{main{padding:10mm!important;box-decoration-break:clone;-webkit-box-decoration-break:clone}}
 main.wide{max-width:1500px}td.nw{white-space:nowrap}
 th.srt{cursor:pointer;user-select:none;white-space:nowrap}th.srt[data-o=a]::after{content:' ▲';font-size:10px}th.srt[data-o=d]::after{content:' ▼';font-size:10px}
 tr.fr td{padding:2px;background:var(--soft)}tr.fr input{width:100%;min-width:64px;padding:3px 5px;font-size:12px}
@@ -38,6 +38,8 @@ tr.fr td{padding:2px;background:var(--soft)}tr.fr input{width:100%;min-width:64p
 #fpop{position:absolute;z-index:50;width:250px;max-width:calc(100vw - 16px);box-sizing:border-box;padding:8px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px #0005;display:flex;flex-direction:column;gap:6px}
 #fpop .frow{display:flex;gap:4px}#fpop button{flex:1;padding:5px;font-size:12px}#fpop input[type=search]{width:100%;box-sizing:border-box}
 #fpop .flist{max-height:220px;overflow:auto}#fpop label{display:flex;align-items:center;gap:6px;margin:0;padding:3px;font-size:13px}#fpop label[hidden]{display:none}#fpop input[type=checkbox]{width:auto;min-width:0;margin:0}
+.pdfp{position:absolute;top:0;left:-9999px;width:1123px;padding:20px;background:#fff;color:#000;direction:rtl;font-size:14px;font-weight:600}
+.pdfp table{background:#fff}.pdfp th,.pdfp td{color:#000;border:1px solid #333;padding:4px 5px}.pdfp th{background:#e4e6ea;font-weight:700}.pdfp h2,.pdfp p{margin:4px 0;color:#000}.pdfp .letter img{height:85px}.pdfp th.srt::after{content:none}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#17233f">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -198,15 +200,21 @@ function statement(){const ps=db.parties.slice().sort((a,b)=>a.t.localeCompare(b
  <h2>كشف حساب ${T[p.t]}: ${h(p.n)}</h2><p>الفترة: ${R.from||'من البداية'} إلى ${R.to||today()}</p>`+ftable(head,open+body+tot)}
 let PDF=null;
 async function preview(btn){if(!window.html2canvas||!window.jspdf)return alert('افتح الإنترنت وحدّث الصفحة لتحميل مكتبة PDF');btn.disabled=true;btn.textContent='جاري التجهيز…';
- const rows=[...document.querySelectorAll('#app table tr')].filter(r=>!r.hidden&&!r.classList.contains('np')),head=rows.shift().outerHTML.replace(/ data-o="[ad]"/g,''),wide=(head.match(/<th/g)||[]).length>8,CW=wide?1123:794,PW=wide?297:210,PH=wide?210:297,N=wide?14:18,title=`كشف حساب ${T[st.p.t]}: ${h(st.p.n)}`,pages=[],pdf=new jspdf.jsPDF(wide?{orientation:'landscape'}:{});
- try{for(let i=0;i<rows.length;i+=N){const d=document.createElement('div');d.style.cssText='position:absolute;top:0;left:-9999px;width:'+CW+'px;padding:24px;background:#fff;color:#000;direction:rtl;font-size:'+(wide?12:15)+'px';
-  d.innerHTML=`<div class="letter"><img src="logo.jpg" style="height:130px"><div>إسلام نصار لتجارة وتوزيع مواد البناء — 01007504448</div></div><h2>${title}</h2><p>حتى ${R.to||today()} — صفحة ${pages.length+1}</p><table>${head}${rows.slice(i,i+N).map(r=>r.outerHTML).join('')}</table>`;
-  document.body.appendChild(d);const c=await html2canvas(d,{scale:2,onclone:o=>o.documentElement.dataset.theme='light'});d.remove();
-  const img=c.toDataURL('image/jpeg',.9),k=Math.min(PW/c.width,PH/c.height);if(pages.length)pdf.addPage();pdf.addImage(img,'JPEG',(PW-c.width*k)/2,0,c.width*k,c.height*k);pages.push(img)}
+ const rows=[...document.querySelectorAll('#app table tr')].filter(r=>!r.hidden&&!r.classList.contains('np')),head=rows.shift().outerHTML.replace(/ data-o="[ad]"/g,''),title=`كشف حساب ${T[st.p.t]}: ${h(st.p.n)}`,pages=[],pdf=new jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4',compress:true});
+ let d;try{await document.fonts?.ready;for(let i=0;i<rows.length;){d=document.createElement('div');d.className='pdfp';
+  d.innerHTML=`<div class="letter"><img src="logo.jpg"><div>إسلام نصار لتجارة وتوزيع مواد البناء — 01007504448</div></div><h2>${title}</h2><p>حتى ${R.to||today()} — صفحة ${pages.length+1}</p><table>${head}</table>`;
+  document.body.appendChild(d);await d.querySelector('img').decode().catch(()=>{});
+  const tb=d.querySelector('table'),body=tb.tBodies[0];tb.insertAdjacentHTML('beforeend','<tbody></tbody>');const out=tb.tBodies[tb.tBodies.length-1];
+  body.insertAdjacentHTML('beforeend',rows.slice(i).map(r=>r.outerHTML).join(''));
+  const W=Math.max(1123,tb.offsetWidth+40);d.style.width=W+'px';const max=W*210/297,all=[...body.rows].slice(1);all.forEach(r=>out.appendChild(r));
+  const hs=all.map(r=>r.offsetHeight);let used=d.offsetHeight-hs.reduce((a,v)=>a+v,0),n=0;while(n<all.length&&(n===0||used+hs[n]<=max))used+=hs[n++];
+  all.slice(n).forEach(r=>r.remove());i+=n;
+  const c=await html2canvas(d,{scale:3,backgroundColor:'#fff',onclone:o=>o.documentElement.dataset.theme='light'});d.remove();
+  const img=c.toDataURL('image/png'),k=Math.min(297/c.width,210/c.height);if(pages.length)pdf.addPage('a4','landscape');pdf.addImage(img,'PNG',(297-c.width*k)/2,0,c.width*k,c.height*k,undefined,'FAST');pages.push(img)}
   PDF=new File([pdf.output('blob')],`كشف حساب ${st.p.n}.pdf`,{type:'application/pdf'});
   const o=document.createElement('div');o.id='pv';o.className='np';o.style.cssText='position:fixed;inset:0;overflow:auto;background:var(--bg);z-index:9;padding:10px';
-  o.innerHTML=`<div class="row" style="margin:0 0 10px"><button class="go" onclick="sharePdf()">إرسال الملف</button><button onclick="savePdf()">تنزيل PDF</button><button onclick="document.getElementById('pv').remove()">إغلاق</button></div>${pages.map(p=>`<img src="${p}" style="display:block;width:100%;max-width:794px;margin:0 auto 10px">`).join('')}`;document.body.appendChild(o)
- }catch(e){alert('تعذر تجهيز الملف: '+e.message)}btn.disabled=false;btn.textContent='معاينة وإرسال PDF'}
+  o.innerHTML=`<div class="row" style="margin:0 0 10px"><button class="go" onclick="sharePdf()">إرسال الملف</button><button onclick="savePdf()">تنزيل PDF</button><button onclick="document.getElementById('pv').remove()">إغلاق</button></div>${pages.map(p=>`<img src="${p}" style="display:block;width:100%;max-width:1123px;margin:0 auto 10px">`).join('')}`;document.body.appendChild(o)
+ }catch(e){d?.remove();alert('تعذر تجهيز الملف: '+e.message)}btn.disabled=false;btn.textContent='معاينة وإرسال PDF'}
 function savePdf(){const a=document.createElement('a');a.href=URL.createObjectURL(PDF);a.download=PDF.name;a.click()}
 async function sharePdf(){if(navigator.canShare?.({files:[PDF]})){try{await navigator.share({files:[PDF]})}catch(e){if(e.name!=='AbortError')alert('تعذرت المشاركة، استخدم تنزيل PDF')}}
  else{savePdf();alert('الملف اتنزّل. افتح محادثة واتساب وأرفقه من المشبك 📎');let ph=String(st.p.ph||'').replace(/\D/g,'');if(ph.startsWith('0'))ph='2'+ph;open(`https://wa.me/${ph}`)}}
