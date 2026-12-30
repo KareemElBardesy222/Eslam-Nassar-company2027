@@ -476,6 +476,63 @@ theme(localStorage.getItem('nassar-theme')||(matchMedia('(prefers-color-scheme:d
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
 draw();
 try{const me=JSON.parse(localStorage.getItem('nassar-me'));if(me)signIn(me)}catch(e){}
+<script>
+(function(){
+const s=document.createElement('style');
+s.textContent=`
+.pdfp{width:1123px;padding:20px;background:#fff;color:#000;direction:rtl;font-size:13px;font-weight:700;line-height:1.5}
+.pdfp table{width:100%;background:#fff;border-collapse:collapse}
+.pdfp th,.pdfp td{color:#000;border:1.5px solid #000;padding:4px 5px;word-break:break-word;opacity:1}
+.pdfp th{background:#e4e6ea;font-weight:800}
+.pdfp td.n,.pdfp td.nw{white-space:nowrap}
+.pdfp h2,.pdfp p{margin:4px 0;color:#000}
+.pdfp .letter img{height:85px}
+.pdfp th.srt::after{content:none}`;
+document.head.appendChild(s);
+
+window.preview=async function(btn){
+ if(!window.html2canvas||!window.jspdf)return alert('افتح الإنترنت وحدّث الصفحة لتحميل مكتبة PDF');
+ btn.disabled=true;btn.textContent='جاري التجهيز…';
+ const rows=[...document.querySelectorAll('#app table tr')].filter(r=>!r.hidden&&!r.classList.contains('np')),
+  head=rows.shift().outerHTML.replace(/ data-o="[ad]"/g,''),
+  title=`كشف حساب ${T[st.p.t]}: ${h(st.p.n)}`,pages=[],
+  pdf=new jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4',compress:true}),
+  W=1123,MAXH=794;
+ let d;
+ try{
+  await document.fonts?.ready;
+  for(let i=0;i<rows.length;){
+   d=document.createElement('div');d.className='pdfp';
+   d.style.cssText='position:absolute;top:0;left:-9999px;width:'+W+'px';
+   d.innerHTML=`<div class="letter"><img src="logo.jpg"><div>إسلام نصار لتجارة وتوزيع مواد البناء — 01007504448</div></div><h2>${title}</h2><p>حتى ${R.to||today()} — صفحة ${pages.length+1}</p><table>${head}</table>`;
+   document.body.appendChild(d);
+   await d.querySelector('img').decode().catch(()=>{});
+   const tb=d.querySelector('table');
+   tb.insertAdjacentHTML('beforeend','<tbody></tbody>');
+   const out=tb.tBodies[tb.tBodies.length-1];
+   out.insertAdjacentHTML('beforeend',rows.slice(i).map(r=>r.outerHTML).join(''));
+   const all=[...out.rows],hs=all.map(r=>r.offsetHeight);
+   let used=d.offsetHeight-hs.reduce((a,v)=>a+v,0),n=0;
+   while(n<all.length&&(n===0||used+hs[n]<=MAXH))used+=hs[n++];
+   all.slice(n).forEach(r=>r.remove());i+=n;
+   const sc=Math.min(3.5,Math.sqrt(14e6/(W*d.offsetHeight)));
+   const c=await html2canvas(d,{scale:sc,backgroundColor:'#fff',onclone:o=>o.documentElement.dataset.theme='light'});
+   d.remove();
+   const img=c.toDataURL('image/png'),k=Math.min(297/c.width,210/c.height);
+   if(pages.length)pdf.addPage('a4','landscape');
+   pdf.addImage(img,'PNG',(297-c.width*k)/2,0,c.width*k,c.height*k,undefined,'FAST');
+   pages.push(img);
+  }
+  PDF=new File([pdf.output('blob')],`كشف حساب ${st.p.n}.pdf`,{type:'application/pdf'});
+  const o=document.createElement('div');o.id='pv';o.className='np';
+  o.style.cssText='position:fixed;inset:0;overflow:auto;background:var(--bg);z-index:9;padding:10px';
+  o.innerHTML=`<div class="row" style="margin:0 0 10px"><button class="go" onclick="sharePdf()">إرسال الملف</button><button onclick="savePdf()">تنزيل PDF</button><button onclick="document.getElementById('pv').remove()">إغلاق</button></div>${pages.map(p=>`<img src="${p}" style="display:block;width:100%;max-width:1123px;margin:0 auto 10px">`).join('')}`;
+  document.body.appendChild(o);
+ }catch(e){d?.remove();alert('تعذر تجهيز الملف: '+e.message)}
+ btn.disabled=false;btn.textContent='معاينة وإرسال PDF';
+};
+})();
+</script>
 </script>
 </body>
 </html>
